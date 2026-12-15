@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewLogEntry } from "@sprachlern/schema";
-import { MemoryScheduler } from "./fsrs.js";
+import { MemoryScheduler } from "./fsrs";
 
 const DAY = 86_400_000;
 const t0 = new Date("2027-01-04T08:00:00Z");

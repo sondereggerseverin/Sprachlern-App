@@ -1,1 +1,2 @@
-export { esManifest } from "./manifest.js";
+export { esManifest } from "./manifest";
+export * from "./seed/index";

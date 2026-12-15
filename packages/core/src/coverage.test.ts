@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyText, computeCoverage, type TextToken } from "./coverage.js";
+import { classifyText, computeCoverage, type TextToken } from "./coverage";
 
 const w = (lemmaId: string): TextToken => ({ surface: lemmaId, lemmaId, kind: "word" });
 const text = (known: number, unknown: number): TextToken[] => [
