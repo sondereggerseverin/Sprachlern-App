@@ -29,6 +29,12 @@ pnpm lint
 
 Node ≥ 20, pnpm 10.
 
+## APK herunterladen
+
+Jeder Push auf `main` baut die Android-App und veröffentlicht sie unter
+[Releases](../../releases/latest). Direktlink zur neuesten Version:
+`https://github.com/sondereggerseverin/Sprachlern-App/releases/latest/download/Sprachlern-App.apk`
+
 ## App starten
 
 ```sh
