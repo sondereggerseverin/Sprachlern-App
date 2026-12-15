@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activePhonemeContrasts, getVariant } from "@sprachlern/core";
-import { esManifest } from "./manifest.js";
+import { esManifest } from "./manifest";
 
 describe("Spanish pack", () => {
   it("offers both dialect variants", () => {

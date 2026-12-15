@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STRANDS } from "@sprachlern/schema";
-import { planStrands } from "./strandPlanner.js";
+import { planStrands } from "./strandPlanner";
 
 const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0);
 

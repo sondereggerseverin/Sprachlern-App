@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LanguagePackManifestSchema } from "./languagePack.js";
+import { LanguagePackManifestSchema } from "./languagePack";
 
 const base = {
   id: "ar",

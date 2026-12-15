@@ -5,7 +5,11 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "dependencies": { "@sprachlern/schema": "workspace:*" },
-  "devDependencies": { "@sprachlern/core": "workspace:*" }
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sprachlern/schema": "workspace:*",
+    "@sprachlern/core": "workspace:*"
+  }
 }

@@ -37,6 +37,7 @@ export const CardSchema = z.object({
   lastReviewAt: z.date().nullable(),
 });
 export type Card = z.infer<typeof CardSchema>;
+export type CardType = z.infer<typeof CardTypeSchema>;
 export type CardState = z.infer<typeof CardStateSchema>;
 export type Rating = z.infer<typeof RatingSchema>;
 
