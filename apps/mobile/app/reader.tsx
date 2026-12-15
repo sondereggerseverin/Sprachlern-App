@@ -6,7 +6,8 @@ import { MemoryScheduler, computeCoverage, segmentWords, type TextToken } from "
 import { seedKnownLemmas, seedStory } from "@sprachlern/pack-es";
 import type { GlossEntry } from "@sprachlern/schema";
 import { mineSentence } from "../src/db/repo";
-import { SPEECH_LANGUAGE, colors } from "../src/lib/theme";
+import { speechLanguage, useProfile } from "../src/lib/profile";
+import { colors } from "../src/lib/theme";
 import { useActiveTime } from "../src/lib/useActiveTime";
 
 const SPEEDS = [0.8, 1, 1.15] as const;
@@ -21,6 +22,7 @@ export default function ReaderScreen() {
   useActiveTime("reader");
   const db = useSQLiteContext();
   const scheduler = useMemo(() => new MemoryScheduler(), []);
+  const { profile } = useProfile();
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mined, setMined] = useState<Set<string>>(new Set());
@@ -50,7 +52,7 @@ export default function ReaderScreen() {
     Speech.stop();
     setSpeaking(index);
     Speech.speak(sentence.replace(/^—/, ""), {
-      language: SPEECH_LANGUAGE,
+      language: speechLanguage(profile?.variant),
       rate: speed,
       onDone: () => (index + 1 < seedStory.sentences.length ? playSentence(index + 1) : setSpeaking(null)),
       onStopped: () => setSpeaking(null),

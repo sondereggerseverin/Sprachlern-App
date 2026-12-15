@@ -1,19 +1,18 @@
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { MemoryScheduler, buildSessionQueue, planStrands } from "@sprachlern/core";
 import { STRANDS, type Strand, type StrandMinutes } from "@sprachlern/schema";
 import { loadCards, strandMinutesLast7Days, strandMinutesToday } from "../src/db/repo";
+import { useProfile } from "../src/lib/profile";
 import { STRAND_LABEL, colors } from "../src/lib/theme";
 
-const DAILY_MINUTES = 20;
-
-const STRAND_ACTION: Record<Strand, { route: "/reader" | "/trainer" | null; hint: string }> = {
+const STRAND_ACTION: Record<Strand, { route: "/reader" | "/trainer" | "/studio" | "/fluency"; hint: string }> = {
   input: { route: "/reader", hint: "Geschichte lesen und hören" },
   language_focus: { route: "/trainer", hint: "Chunks im Satz abrufen" },
-  output: { route: null, hint: "KI-Gespräche folgen in Arbeitspaket 4" },
-  fluency: { route: null, hint: "4-3-2 und Shadowing folgen in Arbeitspaket 5" },
+  output: { route: "/studio", hint: "Alltagssituation im Gespräch meistern" },
+  fluency: { route: "/fluency", hint: "Bekanntes schneller sprechen und hören" },
 };
 
 interface Overview {
@@ -27,14 +26,16 @@ interface Overview {
 export default function TodayScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const { profile, loaded } = useProfile();
   const [overview, setOverview] = useState<Overview | null>(null);
 
   useFocusEffect(
     useCallback(() => {
+      if (!profile) return;
       let active = true;
       void (async () => {
         const [cards, last7Days, done] = await Promise.all([
-          loadCards(db),
+          loadCards(db, profile.variant),
           strandMinutesLast7Days(db),
           strandMinutesToday(db),
         ]);
@@ -42,7 +43,7 @@ export default function TodayScreen() {
         const queue = buildSessionQueue(cards, scheduler, new Date(), { maxNew: 10, maxReviews: 40 });
         if (!active) return;
         setOverview({
-          plan: planStrands({ dailyMinutes: DAILY_MINUTES, last7Days }),
+          plan: planStrands({ dailyMinutes: profile.dailyMinutes, last7Days }),
           done,
           dueNow: queue.length,
           totalCards: cards.length,
@@ -52,15 +53,16 @@ export default function TodayScreen() {
       return () => {
         active = false;
       };
-    }, [db]),
+    }, [db, profile]),
   );
 
-  if (!overview) return null;
+  if (loaded && !profile) return <Redirect href="/onboarding" />;
+  if (!overview || !profile) return null;
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.lead}>
-        {DAILY_MINUTES} Minuten heute, verteilt auf die vier Strands. Was in den letzten 7 Tagen zu kurz kam, bekommt
+        {profile.dailyMinutes} Minuten heute, verteilt auf die vier Strands. Was in den letzten 7 Tagen zu kurz kam, bekommt
         heute etwas mehr Zeit.
       </Text>
 
@@ -68,13 +70,11 @@ export default function TodayScreen() {
         const planned = overview.plan[strand];
         const done = Math.min(overview.done[strand], planned);
         const action = STRAND_ACTION[strand];
-        const route = action.route;
         return (
           <Pressable
             key={strand}
-            disabled={!route}
-            onPress={() => route && router.push(route)}
-            style={({ pressed }) => [styles.card, !route && styles.cardDisabled, pressed && styles.pressed]}
+            onPress={() => router.push(action.route)}
+            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             accessibilityRole="button"
           >
             <View style={styles.cardHeader}>
@@ -100,14 +100,18 @@ export default function TodayScreen() {
       })}
 
       <View style={styles.stats}>
-        <Stat label="Chunks im Training" value={overview.totalCards} />
-        <Stat label="Gefestigt (≥ 21 Tage)" value={overview.matureCards} />
+        <Stat label="Geschätztes Niveau" value={profile.cefr} />
+        <Stat label="Wortfamilien (Schätzung)" value={`~${profile.wordFamilies}`} />
+      </View>
+      <View style={styles.stats}>
+        <Stat label="Chunks im Training" value={String(overview.totalCards)} />
+        <Stat label="Gefestigt (≥ 21 Tage)" value={String(overview.matureCards)} />
       </View>
     </ScrollView>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -127,7 +131,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardDisabled: { opacity: 0.55 },
   pressed: { opacity: 0.8 },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   strand: { fontSize: 18, fontWeight: "600" },

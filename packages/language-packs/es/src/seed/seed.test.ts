@@ -42,3 +42,24 @@ describe("seed story", () => {
     expect(classifyText(tokens, known, new Set())).toBe("input");
   });
 });
+
+describe("placement items", () => {
+  it("has eight items per band and eight pseudo-words", async () => {
+    const { placementItems } = await import("./placement");
+    const counts = new Map<string, number>();
+    for (const item of placementItems) {
+      const key = item.band ? `${item.band.from}` : "pseudo";
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    expect([...counts.values()].every((n) => n === 8)).toBe(true);
+    expect(counts.size).toBe(6);
+  });
+});
+
+describe("fluency topics", () => {
+  it("only reference existing seed chunks", async () => {
+    const { fluencyTopics } = await import("./fluency");
+    const keys = new Set(seedChunks.map((c) => c.key));
+    for (const topic of fluencyTopics) for (const k of topic.chunkKeys) expect(keys.has(k), `${topic.key}/${k}`).toBe(true);
+  });
+});

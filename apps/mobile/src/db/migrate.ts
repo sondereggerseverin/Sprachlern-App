@@ -10,15 +10,13 @@ const SCHEMA_VERSION = 1;
  * sync later; review_log stays append-only and card state is derived from it.
  */
 const SCHEMA_V1 = `
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE chunk (
   id           TEXT PRIMARY KEY NOT NULL,
   seed_key     TEXT UNIQUE,
   answer       TEXT NOT NULL,
   meaning_de   TEXT NOT NULL,
-  pattern_key  TEXT
+  pattern_key  TEXT,
+  variants     TEXT NOT NULL DEFAULT ''   -- comma-separated; empty = every variant
 );
 
 CREATE TABLE chunk_context (
@@ -67,9 +65,21 @@ CREATE TABLE activity (
   active_seconds  INTEGER NOT NULL
 );
 CREATE INDEX activity_day ON activity(day);
+
+CREATE TABLE learner_profile (
+  id                  INTEGER PRIMARY KEY CHECK (id = 1),
+  variant             TEXT NOT NULL,
+  daily_minutes       INTEGER NOT NULL,
+  cefr                TEXT NOT NULL,
+  word_families       INTEGER NOT NULL,
+  listening_level     TEXT NOT NULL,
+  created_at          TEXT NOT NULL
+);
 `;
 
 export async function migrateDb(db: SQLiteDatabase): Promise<void> {
+  // Connection settings: must run outside a transaction (WAL cannot be enabled inside one).
+  await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   const row = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
   const version = row?.user_version ?? 0;
   if (version >= SCHEMA_VERSION) return;
@@ -88,8 +98,8 @@ async function seedStarterDeck(db: SQLiteDatabase): Promise<void> {
   for (const chunk of seedChunks) {
     const chunkId = randomUUID();
     await db.runAsync(
-      "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key) VALUES (?, ?, ?, ?, ?)",
-      chunkId, chunk.key, chunk.answer, chunk.meaningDe, chunk.patternKey,
+      "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key, variants) VALUES (?, ?, ?, ?, ?, ?)",
+      chunkId, chunk.key, chunk.answer, chunk.meaningDe, chunk.patternKey, chunk.variants.join(","),
     );
     for (const ctx of chunk.contexts) {
       await db.runAsync(

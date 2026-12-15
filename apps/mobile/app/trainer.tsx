@@ -24,7 +24,8 @@ import {
   type TrainerCard,
 } from "../src/db/repo";
 import { formatInterval } from "../src/lib/format";
-import { SPEECH_LANGUAGE, colors } from "../src/lib/theme";
+import { speechLanguage, useProfile } from "../src/lib/profile";
+import { colors } from "../src/lib/theme";
 import { useActiveTime } from "../src/lib/useActiveTime";
 
 const SESSION_LIMITS = { maxNew: 5, maxReviews: 30 };
@@ -58,6 +59,12 @@ export default function TrainerScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const scheduler = useMemo(() => new MemoryScheduler(), []);
+  const { profile } = useProfile();
+  const variant = profile?.variant ?? "es-ES";
+  const speak = (text: string, rate: number) => {
+    Speech.stop();
+    Speech.speak(text, { language: speechLanguage(variant), rate });
+  };
 
   const [queue, setQueue] = useState<TrainerCard[] | null>(null);
   const [exercise, setExercise] = useState<Exercise | null>(null);
@@ -67,8 +74,8 @@ export default function TrainerScreen() {
   const answeredAt = useRef(0);
 
   useEffect(() => {
-    void loadCards(db).then((cards) => setQueue(buildSessionQueue(cards, scheduler, new Date(), SESSION_LIMITS)));
-  }, [db, scheduler]);
+    void loadCards(db, variant).then((cards) => setQueue(buildSessionQueue(cards, scheduler, new Date(), SESSION_LIMITS)));
+  }, [db, scheduler, variant]);
 
   // Prepare the next exercise whenever the head of the queue changes.
   useEffect(() => {
@@ -87,12 +94,15 @@ export default function TrainerScreen() {
       setExercise({ card, context, cloze, plan, shownAt: Date.now() });
       setAnswer("");
       setCheck(null);
-      if (plan.cardType === "dictation") speak(context.sentence, 0.9);
+      if (plan.cardType === "dictation") {
+        Speech.stop();
+        Speech.speak(context.sentence, { language: speechLanguage(variant), rate: 0.9 });
+      }
     })();
     return () => {
       active = false;
     };
-  }, [db, queue]);
+  }, [db, queue, variant]);
 
   const previews = useMemo(() => {
     if (!exercise || !check) return null;
@@ -253,11 +263,6 @@ function instruction(plan: ExercisePlan): string {
     default:
       return "Ergänze die Lücke";
   }
-}
-
-function speak(text: string, rate: number) {
-  Speech.stop();
-  Speech.speak(text, { language: SPEECH_LANGUAGE, rate });
 }
 
 function SmallButton({ label, onPress }: { label: string; onPress: () => void }) {

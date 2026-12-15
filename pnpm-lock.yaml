@@ -90,13 +90,12 @@ importers:
 
   packages/language-packs/es:
     dependencies:
-      '@sprachlern/schema':
-        specifier: workspace:*
-        version: link:../../schema
-    devDependencies:
       '@sprachlern/core':
         specifier: workspace:*
         version: link:../../core
+      '@sprachlern/schema':
+        specifier: workspace:*
+        version: link:../../schema
 
   packages/schema:
     dependencies:

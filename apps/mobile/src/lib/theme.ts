@@ -22,5 +22,3 @@ export const STRAND_LABEL = {
   language_focus: "Sprachfokus",
   fluency: "Flüssigkeit",
 } as const;
-
-export const SPEECH_LANGUAGE = "es-ES";

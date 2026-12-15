@@ -58,11 +58,14 @@ function toTrainerCard(row: CardRow): TrainerCard {
   };
 }
 
-export async function loadCards(db: SQLiteDatabase): Promise<TrainerCard[]> {
+/** Cards whose chunk belongs to the learner's dialect variant (or to every variant). */
+export async function loadCards(db: SQLiteDatabase, variant: string): Promise<TrainerCard[]> {
   const rows = await db.getAllAsync<CardRow>(
     `SELECT card.*, chunk.answer, chunk.meaning_de, chunk.pattern_key
      FROM card JOIN chunk ON chunk.id = card.chunk_id
+     WHERE chunk.variants = '' OR instr(',' || chunk.variants || ',', ',' || ? || ',') > 0
      ORDER BY card.created_at, card.id`,
+    variant,
   );
   return rows.map(toTrainerCard);
 }
@@ -115,12 +118,13 @@ export async function saveReview(db: SQLiteDatabase, input: ReviewInput): Promis
 }
 
 /**
- * 1-tap sentence mining: stores the tapped word (or phrase) as a chunk, the sentence as
- * its first context, and a new card due now. Returns false if that sentence is already mined.
+ * Stores a phrase as a chunk with the sentence as its first context and a new card due
+ * now. Used by 1-tap mining in the reader and by error cards from the studio.
+ * Returns false if that phrase is already stored for that sentence.
  */
 export async function mineSentence(
   db: SQLiteDatabase,
-  args: { answer: string; meaningDe: string; sentence: string; memory: MemoryState },
+  args: { answer: string; meaningDe: string; sentence: string; memory: MemoryState; origin?: "mined" | "error"; patternKey?: string | null },
 ): Promise<boolean> {
   const existing = await db.getFirstAsync<{ id: string }>(
     `SELECT chunk_context.id FROM chunk_context JOIN chunk ON chunk.id = chunk_context.chunk_id
@@ -134,8 +138,8 @@ export async function mineSentence(
   const m = args.memory;
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key) VALUES (?, NULL, ?, ?, NULL)",
-      chunkId, args.answer, args.meaningDe,
+      "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key) VALUES (?, NULL, ?, ?, ?)",
+      chunkId, args.answer, args.meaningDe, args.patternKey ?? null,
     );
     await db.runAsync(
       "INSERT INTO chunk_context (id, chunk_id, sentence, translation_de) VALUES (?, ?, ?, NULL)",
@@ -144,8 +148,8 @@ export async function mineSentence(
     await db.runAsync(
       `INSERT INTO card (id, chunk_id, origin, created_at, due, stability, difficulty, state, reps,
                          lapses, learning_steps, scheduled_days, last_review_at)
-       VALUES (?, ?, 'mined', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-      randomUUID(), chunkId, now, m.due.toISOString(), m.stability, m.difficulty, m.state, m.reps,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+      randomUUID(), chunkId, args.origin ?? "mined", now, m.due.toISOString(), m.stability, m.difficulty, m.state, m.reps,
       m.lapses, m.learningSteps, m.scheduledDays,
     );
   });
@@ -193,4 +197,76 @@ export async function strandMinutesToday(db: SQLiteDatabase): Promise<StrandMinu
   const minutes = { input: 0, output: 0, language_focus: 0, fluency: 0 };
   for (const r of rows) minutes[r.strand] = r.seconds / 60;
   return minutes;
+}
+
+export interface LearnerProfile {
+  variant: string;
+  dailyMinutes: number;
+  cefr: string;
+  wordFamilies: number;
+  listeningLevel: string;
+}
+
+export async function loadProfile(db: SQLiteDatabase): Promise<LearnerProfile | null> {
+  return db.getFirstAsync<LearnerProfile>(
+    `SELECT variant, daily_minutes AS dailyMinutes, cefr, word_families AS wordFamilies,
+            listening_level AS listeningLevel
+     FROM learner_profile WHERE id = 1`,
+  );
+}
+
+export async function saveProfile(db: SQLiteDatabase, p: LearnerProfile): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO learner_profile (id, variant, daily_minutes, cefr, word_families, listening_level, created_at)
+     VALUES (1, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET variant = excluded.variant, daily_minutes = excluded.daily_minutes,
+       cefr = excluded.cefr, word_families = excluded.word_families, listening_level = excluded.listening_level`,
+    p.variant, p.dailyMinutes, p.cefr, p.wordFamilies, p.listeningLevel, new Date().toISOString(),
+  );
+}
+
+export interface ChunkProgress {
+  seedKey: string | null;
+  reps: number;
+  stability: number;
+}
+
+/** Per-chunk progress, used to unlock fluency material made only of familiar language. */
+export async function loadChunkProgress(db: SQLiteDatabase): Promise<ChunkProgress[]> {
+  return db.getAllAsync<ChunkProgress>(
+    `SELECT chunk.seed_key AS seedKey, MAX(card.reps) AS reps, MAX(card.stability) AS stability
+     FROM chunk JOIN card ON card.chunk_id = chunk.id GROUP BY chunk.id`,
+  );
+}
+
+/** Sentences of chunks the learner has already recalled successfully: material for shadowing. */
+export async function loadFamiliarSentences(db: SQLiteDatabase, variant: string, limit = 12): Promise<ContextRow[]> {
+  return db.getAllAsync<ContextRow>(
+    `SELECT chunk_context.id, chunk_context.sentence, chunk_context.translation_de AS translationDe
+     FROM chunk_context
+     JOIN chunk ON chunk.id = chunk_context.chunk_id
+     JOIN card ON card.chunk_id = chunk.id
+     WHERE card.reps > 0 AND card.lapses < card.reps
+       AND (chunk.variants = '' OR instr(',' || chunk.variants || ',', ',' || ? || ',') > 0)
+     GROUP BY chunk_context.id
+     ORDER BY MAX(card.stability) DESC
+     LIMIT ?`,
+    variant, limit,
+  );
+}
+
+/** Finds the card for a chunk by its answer text, case-insensitively. */
+export async function findCardByAnswer(db: SQLiteDatabase, answer: string): Promise<TrainerCard | null> {
+  const row = await db.getFirstAsync<CardRow>(
+    `SELECT card.*, chunk.answer, chunk.meaning_de, chunk.pattern_key
+     FROM card JOIN chunk ON chunk.id = card.chunk_id
+     WHERE lower(chunk.answer) = lower(?) LIMIT 1`,
+    answer,
+  );
+  return row ? toTrainerCard(row) : null;
+}
+
+export async function allChunkAnswers(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ answer: string }>("SELECT answer FROM chunk");
+  return rows.map((r) => r.answer);
 }
