@@ -75,3 +75,20 @@ describe("minimal pairs", () => {
     }
   });
 });
+
+describe("reader stories", () => {
+  it("gloss every word and stay readable for an A1 learner", async () => {
+    const { seedStories, readerKnownLemmas } = await import("./stories");
+    const known = new Set(readerKnownLemmas);
+    expect(new Set(seedStories.map((s) => s.key)).size).toBe(seedStories.length);
+    for (const story of seedStories) {
+      const tokens: TextToken[] = story.sentences.flatMap(words).map((surface) => {
+        const entry = story.glossary[surface.toLocaleLowerCase()];
+        if (!entry) throw new Error(`${story.key}: missing gloss for "${surface}"`);
+        return { surface, lemmaId: entry.lemma, kind: entry.kind };
+      });
+      const { coverage } = computeCoverage(tokens, known);
+      expect(coverage, story.key).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+});

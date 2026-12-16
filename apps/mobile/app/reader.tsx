@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
 import { MemoryScheduler, computeCoverage, segmentWords, type TextToken } from "@sprachlern/core";
-import { seedKnownLemmas, seedStory } from "@sprachlern/pack-es";
+import { readerKnownLemmas, seedStories } from "@sprachlern/pack-es";
 import type { GlossEntry } from "@sprachlern/schema";
 import { mineSentence } from "../src/db/repo";
 import { useProfile } from "../src/lib/profile";
@@ -27,8 +27,10 @@ export default function ReaderScreen() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mined, setMined] = useState<Set<string>>(new Set());
   const [speaking, setSpeaking] = useState<number | null>(null);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const seedStory = seedStories[storyIndex] ?? seedStories[0]!;
 
-  const known = useMemo(() => new Set(seedKnownLemmas), []);
+  const known = useMemo(() => new Set(readerKnownLemmas), []);
   const coverage = useMemo(() => {
     const tokens: TextToken[] = seedStory.sentences.flatMap((s) =>
       segmentWords(s)
@@ -39,7 +41,7 @@ export default function ReaderScreen() {
         }),
     );
     return computeCoverage(tokens, known);
-  }, [known]);
+  }, [known, seedStory]);
 
   const isUnknown = (surface: string) => {
     const g = seedStory.glossary[surface.toLocaleLowerCase()];
@@ -60,7 +62,7 @@ export default function ReaderScreen() {
   const mine = async () => {
     if (!selection) return;
     const sentence = seedStory.sentences[selection.sentenceIndex] ?? "";
-    const key = `${selection.sentenceIndex}:${selection.surface.toLocaleLowerCase()}`;
+    const key = `${seedStory.key}:${selection.sentenceIndex}:${selection.surface.toLocaleLowerCase()}`;
     await mineSentence(db, {
       answer: selection.surface.toLocaleLowerCase(),
       meaningDe: selection.gloss?.glossDe ?? "",
@@ -70,11 +72,31 @@ export default function ReaderScreen() {
     setMined((m) => new Set(m).add(key));
   };
 
-  const selectionKey = selection ? `${selection.sentenceIndex}:${selection.surface.toLocaleLowerCase()}` : "";
+  const selectionKey = selection
+    ? `${seedStory.key}:${selection.sentenceIndex}:${selection.surface.toLocaleLowerCase()}`
+    : "";
 
   return (
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={styles.page}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stories}>
+          {seedStories.map((st, i) => (
+            <Pressable
+              key={st.key}
+              onPress={() => {
+                stopSpeaking();
+                setSpeaking(null);
+                setSelection(null);
+                setStoryIndex(i);
+              }}
+              style={[styles.speed, i === storyIndex && styles.speedActive]}
+            >
+              <Text style={[styles.speedText, i === storyIndex && styles.speedTextActive]}>
+                {st.title} · {st.cefr}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
         <Text style={styles.title}>{seedStory.title}</Text>
         <Text style={styles.meta}>
           {seedStory.cefr} · {Math.round(coverage.coverage * 1000) / 10} % bekannte Wörter · Wort antippen für die
@@ -159,6 +181,7 @@ export default function ReaderScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  stories: { gap: 8, paddingBottom: 4 },
   page: { padding: 20, gap: 12, paddingBottom: 240 },
   title: { fontSize: 26, fontWeight: "700", color: colors.text },
   meta: { color: colors.muted, fontSize: 14 },
