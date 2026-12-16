@@ -44,6 +44,7 @@ export default function RootLayout() {
           <Stack.Screen name="reader" options={{ title: "Lesen & Hören" }} />
           <Stack.Screen name="studio/index" options={{ title: "Gesprächs-Studio" }} />
           <Stack.Screen name="studio/[scenario]" options={{ title: "Gespräch" }} />
+          <Stack.Screen name="studio/guided" options={{ title: "Dialog" }} />
           <Stack.Screen name="fluency/index" options={{ title: "Flüssigkeit" }} />
           <Stack.Screen name="fluency/four-three-two" options={{ title: "4-3-2" }} />
           <Stack.Screen name="fluency/shadowing" options={{ title: "Shadowing" }} />
