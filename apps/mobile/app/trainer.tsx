@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import * as Speech from "expo-speech";
 import {
   MemoryScheduler,
   buildSessionQueue,
@@ -24,7 +23,8 @@ import {
   type TrainerCard,
 } from "../src/db/repo";
 import { formatInterval } from "../src/lib/format";
-import { speechLanguage, useProfile } from "../src/lib/profile";
+import { useProfile } from "../src/lib/profile";
+import { speak as speakText } from "../src/lib/speech";
 import { colors } from "../src/lib/theme";
 import { useActiveTime } from "../src/lib/useActiveTime";
 
@@ -62,8 +62,7 @@ export default function TrainerScreen() {
   const { profile } = useProfile();
   const variant = profile?.variant ?? "es-ES";
   const speak = (text: string, rate: number) => {
-    Speech.stop();
-    Speech.speak(text, { language: speechLanguage(variant), rate });
+    speakText(text, variant, { rate });
   };
 
   const [queue, setQueue] = useState<TrainerCard[] | null>(null);
@@ -95,8 +94,7 @@ export default function TrainerScreen() {
       setAnswer("");
       setCheck(null);
       if (plan.cardType === "dictation") {
-        Speech.stop();
-        Speech.speak(context.sentence, { language: speechLanguage(variant), rate: 0.9 });
+        speakText(context.sentence, variant, { rate: 0.9 });
       }
     })();
     return () => {

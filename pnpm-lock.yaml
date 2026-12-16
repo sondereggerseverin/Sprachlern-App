@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  expo-speech:
+    hash: a85ae357bd57548cd9ace2c0db1575bccbf0d26b33d8697a271e3275c50098e9
+    path: patches/expo-speech.patch
+
 importers:
 
   .:
@@ -52,7 +57,7 @@ importers:
         version: 58.1.0(428c883edb4314a8a5b87b6418683d1a)
       expo-speech:
         specifier: ~58.0.4
-        version: 58.0.4(expo@58.1.3)
+        version: 58.0.4(patch_hash=a85ae357bd57548cd9ace2c0db1575bccbf0d26b33d8697a271e3275c50098e9)(expo@58.1.3)
       expo-sqlite:
         specifier: ~58.0.19
         version: 58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.20)(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -5392,7 +5397,7 @@ snapshots:
 
   expo-server@58.1.1: {}
 
-  expo-speech@58.0.4(expo@58.1.3):
+  expo-speech@58.0.4(patch_hash=a85ae357bd57548cd9ace2c0db1575bccbf0d26b33d8697a271e3275c50098e9)(expo@58.1.3):
     dependencies:
       expo: 58.1.3(@babel/core@7.29.20)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.14.2(@babel/core@7.29.20)(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(react-native@0.88.2(@babel/core@7.29.20)(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.20)(@react-native/metro-config@0.89.1(@babel/core@7.29.20))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 

@@ -38,8 +38,3 @@ export function useProfile(): ProfileState {
   if (!ctx) throw new Error("useProfile must be used inside ProfileProvider");
   return ctx;
 }
-
-/** TTS voice locale for the learner's variant. Latin American Spanish uses a Mexican voice. */
-export function speechLanguage(variant: string | undefined): string {
-  return variant === "es-419" ? "es-MX" : "es-ES";
-}

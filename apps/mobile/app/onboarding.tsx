@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import * as Speech from "expo-speech";
 import { scorePlacement, type PlacementAnswer, type PlacementResult } from "@sprachlern/core";
 import { esManifest, listeningItems, placementItems } from "@sprachlern/pack-es";
-import { speechLanguage, useProfile } from "../src/lib/profile";
+import { useProfile } from "../src/lib/profile";
+import { speak } from "../src/lib/speech";
 import { colors } from "../src/lib/theme";
 
 type Step = "welcome" | "variant" | "minutes" | "vocab" | "listening" | "result";
@@ -43,8 +43,7 @@ export default function OnboardingScreen() {
   const listeningItem = listeningItems[listeningIndex];
   const play = (rate: number) => {
     if (!listeningItem) return;
-    Speech.stop();
-    Speech.speak(listeningItem.sentence, { language: speechLanguage(variant), rate });
+    speak(listeningItem.sentence, variant, { rate });
   };
 
   const answerListening = (choice: number) => {
