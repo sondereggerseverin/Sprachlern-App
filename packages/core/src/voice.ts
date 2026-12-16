@@ -40,21 +40,24 @@ function qualityScore(v: TtsVoice): number {
 }
 
 /**
+ * All voices of the target language, best first.
  * @param preferredLocales in order of preference, e.g. ["es-MX", "es-US", "es-419"].
- * @returns the best voice, or null if no voice of the base language exists.
  */
-export function pickVoice(voices: readonly TtsVoice[], preferredLocales: readonly string[]): VoiceChoice | null {
+export function rankVoices(voices: readonly TtsVoice[], preferredLocales: readonly string[]): VoiceChoice[] {
   const prefs = preferredLocales.map(normalizeTag);
   const base = baseLanguage(preferredLocales[0] ?? "");
-  let best: { voice: TtsVoice; score: number; exact: boolean } | null = null;
-  for (const voice of voices) {
-    const tag = normalizeTag(voice.language);
-    if (baseLanguage(tag) !== base) continue;
-    const rank = prefs.indexOf(tag);
-    const exact = rank >= 0;
-    const localeScore = exact ? 1000 - rank * 100 : 0;
-    const score = localeScore + qualityScore(voice);
-    if (!best || score > best.score) best = { voice, score, exact };
-  }
-  return best ? { voice: best.voice, exactLocale: best.exact } : null;
+  return voices
+    .filter((voice) => baseLanguage(voice.language) === base)
+    .map((voice) => {
+      const rank = prefs.indexOf(normalizeTag(voice.language));
+      const exact = rank >= 0;
+      return { voice, exactLocale: exact, score: (exact ? 1000 - rank * 100 : 0) + qualityScore(voice) };
+    })
+    .sort((a, b) => b.score - a.score || a.voice.identifier.localeCompare(b.voice.identifier))
+    .map(({ voice, exactLocale }) => ({ voice, exactLocale }));
+}
+
+/** The best voice, or null if no voice of the target language exists. */
+export function pickVoice(voices: readonly TtsVoice[], preferredLocales: readonly string[]): VoiceChoice | null {
+  return rankVoices(voices, preferredLocales)[0] ?? null;
 }

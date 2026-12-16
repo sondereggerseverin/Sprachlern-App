@@ -3,7 +3,15 @@ import { randomUUID } from "expo-crypto";
 import { MemoryScheduler } from "@sprachlern/core";
 import { seedChunks } from "@sprachlern/pack-es";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+
+/** Key-value app settings (speech tempo, chosen voice, ...). */
+const SCHEMA_V2 = `
+CREATE TABLE IF NOT EXISTS setting (
+  key    TEXT PRIMARY KEY NOT NULL,
+  value  TEXT NOT NULL
+);
+`;
 
 /**
  * Local-first store. Mirrors the server schema closely so PowerSync can take over the
@@ -82,37 +90,50 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
   await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   const row = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
   const version = row?.user_version ?? 0;
-  if (version >= SCHEMA_VERSION) return;
-
-  await db.withTransactionAsync(async () => {
-    await db.execAsync(SCHEMA_V1);
-    await seedStarterDeck(db);
-    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-  });
+  if (version < SCHEMA_VERSION) {
+    await db.withTransactionAsync(async () => {
+      if (version < 1) await db.execAsync(SCHEMA_V1);
+      if (version < 2) await db.execAsync(SCHEMA_V2);
+      await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    });
+  }
+  await syncSeedChunks(db);
 }
 
-/** Inserts the starter chunks as new curriculum cards, due immediately. */
-async function seedStarterDeck(db: SQLiteDatabase): Promise<void> {
-  const now = new Date();
-  const memory = new MemoryScheduler().newMemoryState(now);
-  for (const chunk of seedChunks) {
-    const chunkId = randomUUID();
-    await db.runAsync(
-      "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key, variants) VALUES (?, ?, ?, ?, ?, ?)",
-      chunkId, chunk.key, chunk.answer, chunk.meaningDe, chunk.patternKey, chunk.variants.join(","),
-    );
-    for (const ctx of chunk.contexts) {
+/**
+ * Adds seed chunks that this install does not have yet (new app versions ship more
+ * content). Existing cards and their history stay untouched. New cards keep the
+ * curriculum order through staggered created_at timestamps.
+ */
+export async function syncSeedChunks(db: SQLiteDatabase): Promise<number> {
+  const existing = new Set(
+    (await db.getAllAsync<{ seed_key: string }>("SELECT seed_key FROM chunk WHERE seed_key IS NOT NULL")).map((r) => r.seed_key),
+  );
+  const missing = seedChunks.filter((c) => !existing.has(c.key));
+  if (missing.length === 0) return 0;
+  const now = Date.now();
+  const memory = new MemoryScheduler().newMemoryState(new Date(now));
+  await db.withTransactionAsync(async () => {
+    for (const [index, chunk] of missing.entries()) {
+      const chunkId = randomUUID();
       await db.runAsync(
-        "INSERT INTO chunk_context (id, chunk_id, sentence, translation_de) VALUES (?, ?, ?, ?)",
-        randomUUID(), chunkId, ctx.sentence, ctx.translationDe,
+        "INSERT INTO chunk (id, seed_key, answer, meaning_de, pattern_key, variants) VALUES (?, ?, ?, ?, ?, ?)",
+        chunkId, chunk.key, chunk.answer, chunk.meaningDe, chunk.patternKey, chunk.variants.join(","),
+      );
+      for (const ctx of chunk.contexts) {
+        await db.runAsync(
+          "INSERT INTO chunk_context (id, chunk_id, sentence, translation_de) VALUES (?, ?, ?, ?)",
+          randomUUID(), chunkId, ctx.sentence, ctx.translationDe,
+        );
+      }
+      await db.runAsync(
+        `INSERT INTO card (id, chunk_id, origin, created_at, due, stability, difficulty, state, reps,
+                           lapses, learning_steps, scheduled_days, last_review_at)
+         VALUES (?, ?, 'curriculum', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+        randomUUID(), chunkId, new Date(now + index).toISOString(), memory.due.toISOString(), memory.stability,
+        memory.difficulty, memory.state, memory.reps, memory.lapses, memory.learningSteps, memory.scheduledDays,
       );
     }
-    await db.runAsync(
-      `INSERT INTO card (id, chunk_id, origin, created_at, due, stability, difficulty, state, reps,
-                         lapses, learning_steps, scheduled_days, last_review_at)
-       VALUES (?, ?, 'curriculum', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-      randomUUID(), chunkId, now.toISOString(), memory.due.toISOString(), memory.stability,
-      memory.difficulty, memory.state, memory.reps, memory.lapses, memory.learningSteps, memory.scheduledDays,
-    );
-  }
+  });
+  return missing.length;
 }

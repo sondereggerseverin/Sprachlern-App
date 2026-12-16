@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Linking, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import * as Speech from "expo-speech";
-import { pickVoice, type VoiceChoice } from "@sprachlern/core";
+import { rankVoices, type VoiceChoice } from "@sprachlern/core";
 
 /** Locales to try for each learner variant, best first. */
 const VARIANT_LOCALES: Record<string, readonly string[]> = {
@@ -31,8 +31,36 @@ function loadVoices(): Promise<Speech.Voice[]> {
   return voicesPromise;
 }
 
+/** User preferences, loaded from the settings table at start-up. */
+const prefs = { rateFactor: 1, voiceByVariant: {} as Record<string, string> };
+
+export function configureSpeech(settings: Record<string, string>): void {
+  const rate = Number(settings["speech.rate"]);
+  prefs.rateFactor = Number.isFinite(rate) && rate > 0 ? rate : 1;
+  prefs.voiceByVariant = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (key.startsWith("speech.voice.")) prefs.voiceByVariant[key.slice("speech.voice.".length)] = value;
+  }
+}
+
+export function speechRateFactor(): number {
+  return prefs.rateFactor;
+}
+
+/** Spanish voices installed on the device, best first. */
+export async function listVoices(variant: string | undefined): Promise<VoiceChoice[]> {
+  return rankVoices(await loadVoices(), localesFor(variant));
+}
+
 export async function chooseVoice(variant: string | undefined): Promise<VoiceChoice | null> {
-  return pickVoice(await loadVoices(), localesFor(variant));
+  const ranked = await listVoices(variant);
+  const chosen = prefs.voiceByVariant[variant ?? "es-ES"];
+  return ranked.find((c) => c.voice.identifier === chosen) ?? ranked[0] ?? null;
+}
+
+/** Forget cached voices, e.g. after the user installed a new one. */
+export function refreshVoices(): void {
+  voicesPromise = null;
 }
 
 export interface SpeakOptions {
@@ -57,7 +85,7 @@ export function speak(text: string, variant: string | undefined, options: SpeakO
       language: choice?.voice.language ?? localesFor(variant)[0],
       ...(choice ? { voice: choice.voice.identifier } : {}),
       // Android's rate 1.0 is brisk for learners; keep relative steps but slightly slower overall.
-      rate: (options.rate ?? 1) * (Platform.OS === "android" ? 0.92 : 1),
+      rate: (options.rate ?? 1) * prefs.rateFactor * (Platform.OS === "android" ? 0.92 : 1),
       ...(options.onDone ? { onDone: options.onDone } : {}),
       ...(options.onStopped ? { onStopped: options.onStopped } : {}),
       ...(options.onBoundary ? { onBoundary: options.onBoundary } : {}),
@@ -77,11 +105,21 @@ export function useVoiceStatus(variant: string | undefined): VoiceStatus {
   const [status, setStatus] = useState<VoiceStatus>("checking");
   useEffect(() => {
     let active = true;
-    void chooseVoice(variant).then((c) => {
-      if (active) setStatus(!c ? "missing" : c.exactLocale ? "ok" : "other-variant");
+    const check = () =>
+      void chooseVoice(variant).then((c) => {
+        if (active) setStatus(!c ? "missing" : c.exactLocale ? "ok" : "other-variant");
+      });
+    check();
+    // Re-check after returning from the system voice installer.
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        refreshVoices();
+        check();
+      }
     });
     return () => {
       active = false;
+      sub.remove();
     };
   }, [variant]);
   return status;
@@ -89,7 +127,7 @@ export function useVoiceStatus(variant: string | undefined): VoiceStatus {
 
 /** Opens the system dialog that downloads voice data for the TTS engine. */
 export async function openVoiceInstaller(): Promise<void> {
-  voicesPromise = null;
+  refreshVoices();
   if (Platform.OS === "android") {
     try {
       await Linking.sendIntent("android.speech.tts.engine.INSTALL_TTS_DATA");

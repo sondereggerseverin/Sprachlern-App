@@ -1,13 +1,22 @@
-import { Stack } from "expo-router";
+import { Link, Stack } from "expo-router";
+import { Text } from "react-native";
+import type { SQLiteDatabase } from "expo-sqlite";
+import { loadSettings } from "../src/db/repo";
+import { configureSpeech } from "../src/lib/speech";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { migrateDb } from "../src/db/migrate";
 import { ProfileProvider } from "../src/lib/profile";
 import { colors } from "../src/lib/theme";
 
+async function init(db: SQLiteDatabase): Promise<void> {
+  await migrateDb(db);
+  configureSpeech(await loadSettings(db));
+}
+
 export default function RootLayout() {
   return (
-    <SQLiteProvider databaseName="sprachlern.db" onInit={migrateDb}>
+    <SQLiteProvider databaseName="sprachlern.db" onInit={init}>
       <ProfileProvider>
         <StatusBar style="dark" />
         <Stack
@@ -18,7 +27,18 @@ export default function RootLayout() {
             headerBackTitle: "Zurück",
           }}
         >
-          <Stack.Screen name="index" options={{ title: "Heute" }} />
+          <Stack.Screen
+            name="index"
+            options={{
+              title: "Heute",
+              headerRight: () => (
+                <Link href="/settings" accessibilityLabel="Einstellungen">
+                  <Text style={{ color: colors.accent, fontSize: 16 }}>Einstellungen</Text>
+                </Link>
+              ),
+            }}
+          />
+          <Stack.Screen name="settings" options={{ title: "Einstellungen" }} />
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           <Stack.Screen name="trainer" options={{ title: "Trainer" }} />
           <Stack.Screen name="reader" options={{ title: "Lesen & Hören" }} />
