@@ -25,7 +25,18 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Das Mikrofon wird genutzt, damit du deine Aussprache prüfen kannst.",
+          "speechRecognitionPermission": "Die Spracherkennung vergleicht deine Aussprache mit dem Originalsatz.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
+      ]
     ],
     "scheme": "sprachlern"
   }

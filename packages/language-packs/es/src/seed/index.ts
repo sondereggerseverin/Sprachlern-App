@@ -3,3 +3,4 @@ export { seedKnownLemmas, seedStory } from "./story";
 export { listeningItems, placementItems, type ListeningItem, type PlacementItem } from "./placement";
 export { fluencyTopics, type FluencyTopic } from "./fluency";
 export { scenarios, type Scenario } from "./scenarios";
+export { minimalPairs, CONTRAST_LABEL, type MinimalPair } from "./minimalPairs";

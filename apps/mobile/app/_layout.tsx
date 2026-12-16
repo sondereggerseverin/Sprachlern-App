@@ -47,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="fluency/index" options={{ title: "Flüssigkeit" }} />
           <Stack.Screen name="fluency/four-three-two" options={{ title: "4-3-2" }} />
           <Stack.Screen name="fluency/shadowing" options={{ title: "Shadowing" }} />
+          <Stack.Screen name="fluency/minimal-pairs" options={{ title: "Hörtraining" }} />
         </Stack>
       </ProfileProvider>
     </SQLiteProvider>

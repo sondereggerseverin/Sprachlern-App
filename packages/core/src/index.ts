@@ -7,3 +7,4 @@ export * from "./text";
 export * from "./placement";
 export * from "./errorCards";
 export * from "./voice";
+export * from "./speaking";

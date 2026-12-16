@@ -63,3 +63,15 @@ describe("fluency topics", () => {
     for (const topic of fluencyTopics) for (const k of topic.chunkKeys) expect(keys.has(k), `${topic.key}/${k}`).toBe(true);
   });
 });
+
+describe("minimal pairs", () => {
+  it("differ only in the contrast and are unique", async () => {
+    const { minimalPairs } = await import("./minimalPairs");
+    const words = minimalPairs.flatMap((p) => [p.a[0], p.b[0]]);
+    expect(new Set(words).size).toBe(words.length);
+    for (const p of minimalPairs) {
+      const norm = p.contrast === "r-ɾ" ? p.a[0].replace("rr", "r") : p.a[0].replace(/z|c(?=[ei])/g, "s");
+      expect(norm, p.a[0]).toBe(p.b[0]);
+    }
+  });
+});

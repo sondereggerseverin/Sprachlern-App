@@ -65,6 +65,8 @@ export function refreshVoices(): void {
 
 export interface SpeakOptions {
   rate?: number;
+  /** Use this voice instead of the preferred one (high-variability training). */
+  voice?: { identifier: string; language: string };
   onDone?: () => void;
   onStopped?: () => void;
   onBoundary?: (ev: unknown) => void;
@@ -79,7 +81,10 @@ export function speak(text: string, variant: string | undefined, options: SpeakO
   Speech.stop();
   const ticket = ++generation;
   const cleaned = text.replace(/^[—–-]\s*/, "").replace(/_{2,}/g, " ");
-  void chooseVoice(variant).then((choice) => {
+  const resolve = options.voice
+    ? Promise.resolve<VoiceChoice | null>({ voice: { ...options.voice, name: options.voice.identifier, quality: "" }, exactLocale: true })
+    : chooseVoice(variant);
+  void resolve.then((choice) => {
     if (ticket !== generation) return; // stopped or superseded meanwhile
     Speech.speak(cleaned, {
       language: choice?.voice.language ?? localesFor(variant)[0],
