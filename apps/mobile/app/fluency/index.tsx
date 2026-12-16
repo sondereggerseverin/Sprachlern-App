@@ -17,7 +17,11 @@ export default function FluencyHome() {
       </Pressable>
       <Pressable style={styles.card} onPress={() => router.push("/fluency/shadowing")}>
         <Text style={styles.title}>Shadowing</Text>
-        <Text style={styles.body}>Sätze hören und gleichzeitig nachsprechen, in 0.8×, 1.0× und 1.15×.</Text>
+        <Text style={styles.body}>Sätze hören und gleichzeitig nachsprechen, in 0.8×, 1.0× und 1.15×. Danach selbst sprechen und prüfen lassen.</Text>
+      </Pressable>
+      <Pressable style={styles.card} onPress={() => router.push("/fluency/minimal-pairs")}>
+        <Text style={styles.title}>Hörtraining: pero oder perro?</Text>
+        <Text style={styles.body}>Laute unterscheiden, die im Deutschen fehlen. Mit wechselnden Stimmen.</Text>
       </Pressable>
     </ScrollView>
   );

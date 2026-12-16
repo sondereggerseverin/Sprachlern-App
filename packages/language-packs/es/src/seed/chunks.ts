@@ -1,11 +1,12 @@
 import type { SeedChunk } from "@sprachlern/schema";
+import { seedChunksA1A2 } from "./chunksA1A2";
 
 /**
  * Hand-written starter chunks (A1–A2) so the trainer works before the content pipeline
  * exists. Everyday, high-frequency language only; every chunk has three different
  * sentences for interleaving.
  */
-export const seedChunks: SeedChunk[] = [
+const starterChunks: SeedChunk[] = [
   {
     key: "tener-que",
     answer: "tengo que",
@@ -151,3 +152,6 @@ export const seedChunks: SeedChunk[] = [
     ],
   },
 ];
+
+/** All seed chunks in introduction order. */
+export const seedChunks: SeedChunk[] = [...starterChunks, ...seedChunksA1A2];

@@ -6,6 +6,7 @@ import { loadFamiliarSentences, type ContextRow } from "../../src/db/repo";
 import { useProfile } from "../../src/lib/profile";
 import { speak, stopSpeaking } from "../../src/lib/speech";
 import { colors } from "../../src/lib/theme";
+import { SpeakCheck } from "../../src/components/SpeakCheck";
 import { useActiveTime } from "../../src/lib/useActiveTime";
 
 /** Each sentence runs through these speeds, twice each, so the learner ends above native pace. */
@@ -109,6 +110,7 @@ export default function Shadowing() {
       <Pressable style={styles.primary} onPress={pass === null ? start : stop}>
         <Text style={styles.primaryText}>{pass === null ? "▶ Loop starten" : "■ Stopp"}</Text>
       </Pressable>
+      {pass === null ? <SpeakCheck sentence={text} variant={profile?.variant ?? "es-ES"} /> : null}
       <View style={styles.row}>
         <Pressable
           style={styles.secondary}

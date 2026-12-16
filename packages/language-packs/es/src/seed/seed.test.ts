@@ -63,3 +63,32 @@ describe("fluency topics", () => {
     for (const topic of fluencyTopics) for (const k of topic.chunkKeys) expect(keys.has(k), `${topic.key}/${k}`).toBe(true);
   });
 });
+
+describe("minimal pairs", () => {
+  it("differ only in the contrast and are unique", async () => {
+    const { minimalPairs } = await import("./minimalPairs");
+    const words = minimalPairs.flatMap((p) => [p.a[0], p.b[0]]);
+    expect(new Set(words).size).toBe(words.length);
+    for (const p of minimalPairs) {
+      const norm = p.contrast === "r-ɾ" ? p.a[0].replace("rr", "r") : p.a[0].replace(/z|c(?=[ei])/g, "s");
+      expect(norm, p.a[0]).toBe(p.b[0]);
+    }
+  });
+});
+
+describe("reader stories", () => {
+  it("gloss every word and stay readable for an A1 learner", async () => {
+    const { seedStories, readerKnownLemmas } = await import("./stories");
+    const known = new Set(readerKnownLemmas);
+    expect(new Set(seedStories.map((s) => s.key)).size).toBe(seedStories.length);
+    for (const story of seedStories) {
+      const tokens: TextToken[] = story.sentences.flatMap(words).map((surface) => {
+        const entry = story.glossary[surface.toLocaleLowerCase()];
+        if (!entry) throw new Error(`${story.key}: missing gloss for "${surface}"`);
+        return { surface, lemmaId: entry.lemma, kind: entry.kind };
+      });
+      const { coverage } = computeCoverage(tokens, known);
+      expect(coverage, story.key).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+});

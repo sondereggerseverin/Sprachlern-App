@@ -25,6 +25,7 @@ import {
 import { formatInterval } from "../src/lib/format";
 import { useProfile } from "../src/lib/profile";
 import { speak as speakText } from "../src/lib/speech";
+import { SpeakCheck } from "../src/components/SpeakCheck";
 import { colors } from "../src/lib/theme";
 import { useActiveTime } from "../src/lib/useActiveTime";
 
@@ -135,6 +136,8 @@ export default function TrainerScreen() {
     if (check || answer.trim() === "") return;
     answeredAt.current = Date.now();
     setCheck(checkTypedAnswer(card.answer, answer, answeredAt.current - exercise.shownAt));
+    // Audio-first: always hear the complete, correct sentence right after answering.
+    speak(exercise.context.sentence, 1);
   };
 
   const rate = async (rating: Rating) => {
@@ -224,6 +227,7 @@ export default function TrainerScreen() {
                 {card.answer} = {card.meaningDe}
               </Text>
             </View>
+            {plan.cardType === "spoken_answer" && <SpeakCheck sentence={context.sentence} variant={variant} />}
             <View style={styles.ratings}>
               {RATINGS.map(({ rating, label, color }) => (
                 <Pressable

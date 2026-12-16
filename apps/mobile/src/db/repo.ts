@@ -270,3 +270,17 @@ export async function allChunkAnswers(db: SQLiteDatabase): Promise<string[]> {
   const rows = await db.getAllAsync<{ answer: string }>("SELECT answer FROM chunk");
   return rows.map((r) => r.answer);
 }
+
+export async function loadSettings(db: SQLiteDatabase): Promise<Record<string, string>> {
+  const rows = await db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM setting");
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+
+export async function saveSetting(db: SQLiteDatabase, key: string, value: string | null): Promise<void> {
+  if (value === null) await db.runAsync("DELETE FROM setting WHERE key = ?", key);
+  else
+    await db.runAsync(
+      "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      key, value,
+    );
+}
