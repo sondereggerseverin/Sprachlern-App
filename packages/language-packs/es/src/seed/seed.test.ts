@@ -92,3 +92,14 @@ describe("reader stories", () => {
     }
   });
 });
+
+describe("guided dialogues", () => {
+  it("belong to existing scenarios and have model answers", async () => {
+    const { guidedDialogues } = await import("./guided");
+    const { scenarios } = await import("./scenarios");
+    for (const d of guidedDialogues) {
+      expect(scenarios.some((s) => s.key === d.scenarioKey), d.scenarioKey).toBe(true);
+      for (const turn of d.turns) expect(turn.answers.length).toBeGreaterThan(0);
+    }
+  });
+});

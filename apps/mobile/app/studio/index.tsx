@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { scenarios } from "@sprachlern/pack-es";
+import { guidedDialogues, scenarios } from "@sprachlern/pack-es";
 import { studioConfigured } from "../../src/lib/studio";
 import { colors } from "../../src/lib/theme";
 
@@ -15,16 +15,22 @@ export default function StudioHome() {
       {!studioConfigured && (
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
-            Das Studio braucht eine Verbindung zum Backend. Trage EXPO_PUBLIC_SUPABASE_URL und
-            EXPO_PUBLIC_SUPABASE_ANON_KEY in apps/mobile/.env ein (siehe README).
+            Freie Gespräche mit der KI sind noch nicht freigeschaltet. Bis dahin übst du mit geführten Dialogen: Du
+            hörst dein Gegenüber, sprichst deine Antwort und bekommst sofort Rückmeldung.
           </Text>
         </View>
       )}
-      {scenarios.map((s) => (
+      {(studioConfigured ? scenarios : scenarios.filter((s) => guidedDialogues.some((d) => d.scenarioKey === s.key))).map((s) => (
         <Pressable
           key={s.key}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          onPress={() => router.push({ pathname: "/studio/[scenario]", params: { scenario: s.key } })}
+          onPress={() =>
+            router.push(
+              studioConfigured
+                ? { pathname: "/studio/[scenario]", params: { scenario: s.key } }
+                : { pathname: "/studio/guided", params: { scenario: s.key } },
+            )
+          }
         >
           <View style={styles.row}>
             <Text style={styles.title}>{s.titleDe}</Text>

@@ -21,18 +21,32 @@ const ERRORS: Record<string, string> = {
  * and marks every word that was understood. Recognition is not a phonetic score,
  * but in a known sentence a word that was not recognised was most likely unclear.
  */
-export function SpeakCheck({ sentence, variant }: { sentence: string; variant: string }) {
+export function SpeakCheck({
+  sentence,
+  variant,
+  alternatives = [],
+  onResult,
+}: {
+  sentence: string;
+  variant: string;
+  /** Other acceptable phrasings; the best-matching one is graded and shown. */
+  alternatives?: string[];
+  onResult?: (score: number) => void;
+}) {
+  const targets = [sentence, ...alternatives];
   const [phase, setPhase] = useState<Phase>("idle");
   const [heard, setHeard] = useState("");
   const [check, setCheck] = useState<SpeakingCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const best = useRef<SpeakingCheck | null>(null);
+  const [target, setTarget] = useState(sentence);
   const active = useRef(false);
 
   useEffect(() => {
     setPhase("idle");
     setCheck(null);
     setHeard("");
+    setTarget(sentence);
     best.current = null;
   }, [sentence]);
 
@@ -48,10 +62,13 @@ export function SpeakCheck({ sentence, variant }: { sentence: string; variant: s
     // Pick the alternative that matches the target best: the recogniser often
     // ranks a plausible but different sentence first.
     for (const r of ev.results) {
-      const c = checkSpokenSentence(sentence, r.transcript);
-      if (!best.current || c.score > best.current.score) {
-        best.current = c;
-        setHeard(r.transcript);
+      for (const t of targets) {
+        const c = checkSpokenSentence(t, r.transcript);
+        if (!best.current || c.score > best.current.score) {
+          best.current = c;
+          setHeard(r.transcript);
+          setTarget(t);
+        }
       }
     }
     if (ev.isFinal) setCheck(best.current);
@@ -68,6 +85,7 @@ export function SpeakCheck({ sentence, variant }: { sentence: string; variant: s
     if (best.current) {
       setCheck(best.current);
       setPhase("done");
+      onResult?.(best.current.score);
     } else setPhase((p) => (p === "error" ? p : "idle"));
   });
 
@@ -135,7 +153,7 @@ export function SpeakCheck({ sentence, variant }: { sentence: string; variant: s
               <Text style={styles.buttonText}>🎤 {check ? "Nochmal" : "Aufnehmen"}</Text>
             </Pressable>
             {check && check.score < 1 ? (
-              <Pressable style={[styles.button, styles.secondary]} onPress={() => speak(sentence, variant, { rate: 0.8 })}>
+              <Pressable style={[styles.button, styles.secondary]} onPress={() => speak(target, variant, { rate: 0.8 })}>
                 <Text style={[styles.buttonText, styles.secondaryText]}>Langsam anhören</Text>
               </Pressable>
             ) : null}
