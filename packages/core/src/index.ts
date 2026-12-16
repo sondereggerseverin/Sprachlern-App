@@ -6,3 +6,4 @@ export * from "./trainer";
 export * from "./text";
 export * from "./placement";
 export * from "./errorCards";
+export * from "./voice";

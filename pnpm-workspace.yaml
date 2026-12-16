@@ -1,4 +1,7 @@
 packages:
-  - "apps/*"
-  - "packages/*"
-  - "packages/language-packs/*"
+  - apps/*
+  - packages/*
+  - packages/language-packs/*
+
+patchedDependencies:
+  expo-speech: patches/expo-speech.patch

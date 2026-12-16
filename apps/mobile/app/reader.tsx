@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSQLiteContext } from "expo-sqlite";
-import * as Speech from "expo-speech";
 import { MemoryScheduler, computeCoverage, segmentWords, type TextToken } from "@sprachlern/core";
 import { seedKnownLemmas, seedStory } from "@sprachlern/pack-es";
 import type { GlossEntry } from "@sprachlern/schema";
 import { mineSentence } from "../src/db/repo";
-import { speechLanguage, useProfile } from "../src/lib/profile";
+import { useProfile } from "../src/lib/profile";
+import { speak, stopSpeaking } from "../src/lib/speech";
 import { colors } from "../src/lib/theme";
 import { useActiveTime } from "../src/lib/useActiveTime";
 
@@ -49,10 +49,8 @@ export default function ReaderScreen() {
   const playSentence = (index: number) => {
     const sentence = seedStory.sentences[index];
     if (!sentence) return;
-    Speech.stop();
     setSpeaking(index);
-    Speech.speak(sentence.replace(/^—/, ""), {
-      language: speechLanguage(profile?.variant),
+    speak(sentence, profile?.variant, {
       rate: speed,
       onDone: () => (index + 1 < seedStory.sentences.length ? playSentence(index + 1) : setSpeaking(null)),
       onStopped: () => setSpeaking(null),
@@ -86,7 +84,7 @@ export default function ReaderScreen() {
         <View style={styles.controls}>
           <Pressable
             style={styles.play}
-            onPress={() => (speaking === null ? playSentence(0) : Speech.stop())}
+            onPress={() => (speaking === null ? playSentence(0) : stopSpeaking())}
             accessibilityRole="button"
           >
             <Text style={styles.playText}>{speaking === null ? "▶ Anhören" : "■ Stopp"}</Text>

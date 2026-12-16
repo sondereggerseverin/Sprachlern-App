@@ -7,6 +7,7 @@ import { STRANDS, type Strand, type StrandMinutes } from "@sprachlern/schema";
 import { loadCards, strandMinutesLast7Days, strandMinutesToday } from "../src/db/repo";
 import { useProfile } from "../src/lib/profile";
 import { STRAND_LABEL, colors } from "../src/lib/theme";
+import { VoiceHint } from "../src/components/VoiceHint";
 
 const STRAND_ACTION: Record<Strand, { route: "/reader" | "/trainer" | "/studio" | "/fluency"; hint: string }> = {
   input: { route: "/reader", hint: "Geschichte lesen und hören" },
@@ -65,6 +66,8 @@ export default function TodayScreen() {
         {profile.dailyMinutes} Minuten heute, verteilt auf die vier Strands. Was in den letzten 7 Tagen zu kurz kam, bekommt
         heute etwas mehr Zeit.
       </Text>
+
+      <VoiceHint variant={profile.variant} />
 
       {STRANDS.map((strand) => {
         const planned = overview.plan[strand];

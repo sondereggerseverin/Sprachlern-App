@@ -1,0 +1,15 @@
+diff --git a/android/src/main/java/expo/modules/speech/SpeechModule.kt b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+index af958a56b6e8710dcb5f1a26144270347447ed8c..27141a1b9a2ce12c06b7ff34cf01baddcbebb896 100644
+--- a/android/src/main/java/expo/modules/speech/SpeechModule.kt
++++ b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+@@ -111,7 +111,9 @@ class SpeechModule : Module() {
+ 
+     textToSpeech.language = options.language?.let {
+       try {
+-        val locale = Locale.Builder().setLanguage(it).build()
++        // BCP-47 tags like "es-ES" are not valid for Locale.Builder().setLanguage(),
++        // which threw and silently fell back to the device language.
++        val locale = Locale.forLanguageTag(it)
+         val languageAvailable = textToSpeech.isLanguageAvailable(locale)
+ 
+         return@let if (

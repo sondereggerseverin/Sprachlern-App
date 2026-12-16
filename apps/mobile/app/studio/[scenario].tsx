@@ -13,12 +13,12 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import * as Speech from "expo-speech";
 import { MemoryScheduler, decideErrorCards, type ErrorCardDecision } from "@sprachlern/core";
 import { scenarios } from "@sprachlern/pack-es";
 import type { Hint, Review, ReviewItem, StudioTurn } from "@sprachlern/schema";
 import { allChunkAnswers, findCardByAnswer, mineSentence, saveReview } from "../../src/db/repo";
-import { speechLanguage, useProfile } from "../../src/lib/profile";
+import { useProfile } from "../../src/lib/profile";
+import { speak, stopSpeaking } from "../../src/lib/speech";
 import {
   StudioError,
   askHint,
@@ -67,8 +67,7 @@ export default function ConversationScreen() {
 
   const say = (text: string) => {
     if (!voice) return;
-    Speech.stop();
-    Speech.speak(text, { language: speechLanguage(variant), rate: profile?.cefr === "B1" ? 1 : 0.9 });
+    speak(text, variant, { rate: profile?.cefr === "B1" ? 1 : 0.9 });
   };
 
   const fail = (e: unknown) => setError(e instanceof StudioError ? ERROR_TEXT[e.kind] : "Etwas ist schiefgelaufen.");
@@ -115,7 +114,7 @@ export default function ConversationScreen() {
   };
 
   const finish = async () => {
-    Speech.stop();
+    stopSpeaking();
     setPhase("reviewing");
     setError(null);
     try {

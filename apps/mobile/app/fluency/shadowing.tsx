@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import * as Speech from "expo-speech";
 import { loadFamiliarSentences, type ContextRow } from "../../src/db/repo";
-import { speechLanguage, useProfile } from "../../src/lib/profile";
+import { useProfile } from "../../src/lib/profile";
+import { speak, stopSpeaking } from "../../src/lib/speech";
 import { colors } from "../../src/lib/theme";
 import { useActiveTime } from "../../src/lib/useActiveTime";
 
@@ -38,7 +38,7 @@ export default function Shadowing() {
   function stop() {
     cancelled.current = true;
     if (pending.current) clearTimeout(pending.current);
-    Speech.stop();
+    stopSpeaking();
     setPass(null);
     setHighlight(null);
   }
@@ -51,8 +51,7 @@ export default function Shadowing() {
       return;
     }
     setPass(step);
-    Speech.speak(sentence.sentence, {
-      language: speechLanguage(profile?.variant),
+    speak(sentence.sentence, profile?.variant, {
       rate,
       onBoundary: (ev: unknown) => {
         const e = ev as { charIndex?: number; charLength?: number };
